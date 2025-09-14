@@ -32,6 +32,7 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
   bool _isRecording = false;
   bool _isConnected = false;
   String _status = 'Ready to start';
+  String _streamingMessage = "";
   StreamSubscription? _audioSubscription;
   StreamSubscription? _messageSubscription;
 
@@ -44,6 +45,8 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
   double? _totalRemainingTime;
 
   late AnimationController _pulseController;
+  late AnimationController _textOpacityController;
+  late Animation<double> _textOpacityAnimation;
 
   @override
   void initState() {
@@ -58,6 +61,19 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
       duration: const Duration(seconds: 1),
       vsync: this,
     );
+
+    _textOpacityController = AnimationController(
+      duration: const Duration(milliseconds: 200),
+      vsync: this,
+    );
+
+    _textOpacityAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _textOpacityController,
+      curve: Curves.easeInOut,
+    ));
   }
 
 
@@ -156,7 +172,13 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
 
       // Update status for live transcription
       if (!message.isFinal && message.type != 'DELAYED_SENTENCE_COMPLETE' && message.type != 'TIME_WARNING' && message.type != 'TIME_LIMIT_EXCEEDED') {
-        _status = 'Listening: ${message.text}';
+        _status = 'Listening';
+        if (_streamingMessage != message.text) {
+          _streamingMessage = message.text;
+          // Animate text opacity when message changes
+          _textOpacityController.reset();
+          _textOpacityController.forward();
+        }
       }
     });
   }
@@ -385,7 +407,7 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
     if (started) {
       setState(() {
         _isRecording = true;
-        _status = 'Recording...';
+        _status = 'Recording';
       });
 
       _pulseController.repeat(reverse: true);
@@ -478,6 +500,7 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
   @override
   void dispose() {
     _pulseController.dispose();
+    _textOpacityController.dispose();
     _audioSubscription?.cancel();
     _messageSubscription?.cancel();
     _audioService.dispose();
@@ -662,6 +685,25 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
                 style: Theme.of(context).textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),
+
+              if (_streamingMessage.isNotEmpty) ...[
+                AnimatedBuilder(
+                  animation: _textOpacityAnimation,
+                  builder: (context, child) {
+                    return Opacity(
+                      opacity: _textOpacityAnimation.value,
+                      child: Text(
+                        _streamingMessage,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontStyle: FontStyle.italic,
+                          color: Colors.grey.shade700,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    );
+                  },
+                ),
+              ],
         
               // Expanded spacer
               const Expanded(
