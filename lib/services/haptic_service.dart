@@ -28,6 +28,7 @@ class HapticService {
     switch (trigger.pattern) {
       // Legacy patterns (still supported)
       case 'off_track':
+        await _defaultVibration();
         await _offTrackVibration();
         break;
       case 'back_on_track':
@@ -75,10 +76,6 @@ class HapticService {
         break;
       case 'time_limit_exceeded':
         await _timeLimitExceededVibration();
-        break;
-
-      default:
-        await _defaultVibration();
         break;
     }
   }

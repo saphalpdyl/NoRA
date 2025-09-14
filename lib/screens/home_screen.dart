@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'speech_session_screen.dart';
+import 'results_screen.dart';
+import '../services/http_service.dart';
+import '../widgets/dotted_grid_background.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -10,164 +13,168 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const String backendUrl = 'ws://localhost:8000';
-  final TextEditingController _transcriptController = TextEditingController();
+  bool _isLoading = false;
 
-  void _startSpeechSession() {
-    final referenceTranscript = _transcriptController.text.trim();
+  void _startSession() async {
+    setState(() {
+      _isLoading = true;
+    });
 
+    // Fake loading delay to simulate loading saved transcript
+    await Future.delayed(const Duration(seconds: 1));
+
+    // Mock saved transcript - in a real app, this would load from storage
+    const savedTranscript = """Good morning, everyone, and thank you for being here today.
+I want to talk about the critical role of green spaces in our cities.
+But we are now at a turning point.
+Recent studies show that accessible green areas significantly improve public health.
+They reduce stress, and lower rates of illness.
+Think of these spaces not just as amenities but as essential infrastructure for a thriving city.
+We must invest in creating more parks, community gardens, and rooftop green spaces.
+This requires innovative thinking and collaboration between city officials and local communities.
+By working together, we can transform our urban landscapes into healthier, more sustainable places for generations to come.
+Thank you.""";
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    // Navigate to speech session with loaded transcript
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => SpeechSessionScreen(
           backendUrl: backendUrl,
-          referenceTranscript: referenceTranscript.isEmpty ? null : referenceTranscript,
+          referenceTranscript: savedTranscript,
         ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    _transcriptController.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Welcome Section
-              Text(
-                'Configuration',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-        
-              // Reference Transcript Input
-              TextField(
-                controller: _transcriptController,
-                decoration: const InputDecoration(
-                  labelText: 'Reference Transcript (Optional)',
-                  hintText: 'Enter your speech text here...',
-                  prefixIcon: Icon(Icons.text_fields),
-                  border: OutlineInputBorder(),
-                  helperText: 'Leave empty to use backend default',
-                ),
-                maxLines: 4,
-                textInputAction: TextInputAction.newline,
-              ),
-        
-              const SizedBox(height: 32),
-        
-              // Features Section
-              Text(
-                'Features',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-        
-              _buildFeatureCard(
-                icon: Icons.vibration,
-                title: 'Haptic Feedback',
-                description: 'Feel vibrations when you go off-script or reach milestones',
-              ),
-              const SizedBox(height: 12),
-        
-              _buildFeatureCard(
-                icon: Icons.analytics,
-                title: 'Real-time Analysis',
-                description: 'Get instant feedback on your speech progress',
-              ),
-              const SizedBox(height: 12),
-        
-              _buildFeatureCard(
-                icon: Icons.assessment,
-                title: 'Detailed Results',
-                description: 'View accuracy, pacing, and improvement suggestions',
-              ),
-        
-              const SizedBox(height: 32),
-        
-              // Start Button
-              ElevatedButton.icon(
-                onPressed: _startSpeechSession,
-                icon: const Icon(Icons.play_arrow, size: 28),
-                label: const Text(
-                  'Start Speech Practice',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-        
-              const SizedBox(height: 16),
-            ],
+      body: DottedGridBackground(
+        dotSize: 2.0,
+        spacing: 25.0,
+        dotColor: Colors.deepPurple.shade200.withOpacity(0.3),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.deepPurple.shade50.withOpacity(0.8),
+                Colors.white.withOpacity(0.8),
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
+          child: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // App Logo/Icon
+                    Image.asset(
+                      'assets/nora_logo.png',
+                      width: 200,
+                      height: 200,
+                    ),
 
-  Widget _buildFeatureCard({
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                icon,
-                color: Theme.of(context).primaryColor,
-                size: 24,
+                    const SizedBox(height: 40),
+
+                    // Subtitle
+                    Text(
+                      'Your Invisible-indetectable speech coach',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+
+                    const SizedBox(height: 60),
+
+                    // Start Session Button
+                    if (_isLoading)
+                      Column(
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Loading saved transcript...',
+                            style: TextStyle(
+                              color: Colors.deepPurple.shade600,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _startSession,
+                          icon: const Icon(Icons.play_arrow, size: 28),
+                          label: const Text(
+                            'Start Session',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.deepPurple.shade600,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            elevation: 4,
+                          ),
+                        ),
+                      ),
+
+                    const SizedBox(height: 40),
+
+                    // Info text
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.8),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.deepPurple.shade200,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: Colors.deepPurple.shade600,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Practice your speech with AI-powered analysis and real-time feedback',
+                              style: TextStyle(
+                                color: Colors.deepPurple.shade700,
+                                fontSize: 14,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

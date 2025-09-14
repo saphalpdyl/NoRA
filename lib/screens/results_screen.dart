@@ -207,7 +207,7 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: isSelected ? Colors.white : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
@@ -252,7 +252,7 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
+              color: Colors.transparent,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(

@@ -7,6 +7,18 @@ import '../services/http_service.dart';
 import '../widgets/radial_visualizer.dart';
 import 'results_screen.dart';
 
+class BuzzEvent {
+  final DateTime timestamp;
+  final String reason;
+  final String icon;
+
+  BuzzEvent({
+    required this.timestamp,
+    required this.reason,
+    required this.icon,
+  });
+}
+
 class SpeechSessionScreen extends StatefulWidget {
   final String backendUrl;
   final String? referenceTranscript;
@@ -39,10 +51,19 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
   // Enhanced state for guidance
   String? _guidanceMessage;
 
+  // Buzz event history
+  final List<BuzzEvent> _buzzHistory = [];
+
   // Time limit tracking
   double? _totalTimeLimit;
   double? _totalElapsedTime;
   double? _totalRemainingTime;
+
+  // Fixed timer: 1 minute and 18 seconds = 78 seconds
+  static const int _fixedTimerSeconds = 78;
+  Timer? _countdownTimer;
+  int _remainingSeconds = _fixedTimerSeconds;
+  double get _timerProgress => (_fixedTimerSeconds - _remainingSeconds) / _fixedTimerSeconds;
 
   late AnimationController _pulseController;
   late AnimationController _textOpacityController;
@@ -110,7 +131,29 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
   void _handleMessage(TranscriptionMessage message) {
     // Handle haptic feedback if present
     if (message.hapticTriggers != null && message.hapticTriggers!.isNotEmpty) {
-      _hapticService.provideFeedback(message.hapticTriggers!);
+      // Filter out pacing events from haptic feedback but keep time warnings
+      final nonPacingTriggers = message.hapticTriggers!.where((trigger) {
+        final pacingPatterns = {
+          'off_track',
+          'back_on_track',
+          'urgent_cover_key_points',
+          'gentle_redirect',
+          'time_to_move_on',
+          'ahead_of_schedule',
+          'on_track_good_pace',
+          'missing_key_concepts',
+          'progress_25',
+          'progress_50',
+          'progress_75',
+          'progress_100',
+        };
+        return !pacingPatterns.contains(trigger.pattern);
+      }).toList();
+
+      // Only provide haptic feedback for non-pacing events (like time warnings)
+      if (nonPacingTriggers.isNotEmpty) {
+        _hapticService.provideFeedback(nonPacingTriggers);
+      }
 
       // Extract guidance message from haptic triggers
       String? guidance;
@@ -119,7 +162,38 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
           guidance = trigger.message;
         }
 
-        // Check for various trigger types for visual feedback
+        print("TRIGGER MESSAGE: ${trigger.message}");
+
+        // Add buzz event to history (keep all events for visual display)
+        if (trigger.pattern == 'progress_100') {
+          _stopRecording();
+        }
+        
+        final message = switch (trigger.pattern) {
+          'off_track' => 'Off track',
+          'back_on_track' => 'Back on track',
+          'progress_25' => 'Progress 25%',
+          'progress_50' => 'Progress 50%',
+          'progress_75' => 'Progress 75%',
+          'progress_100' => 'Progress 100%',
+          'urgent_cover_key_points' => 'Urgent cover key points',
+          'gentle_redirect' => 'Gentle redirect',
+          'time_to_move_on' => 'Time to move on',
+          'ahead_of_schedule' => 'Ahead of schedule',
+          'on_track_good_pace' => 'On track good pace',
+          'missing_key_concepts' => 'Missing key concepts',
+          'time_warning_30s' => 'Time warning 30s',
+          'time_warning_10s' => 'Time warning 10s',
+          'time_limit_exceeded' => 'Time limit exceeded',
+          'pace_adjustment' => trigger.message ?? "Adjust pace",
+          'speed_up' => 'Speed up',
+          'slow_down' => 'Slow down',
+          _ => 'Default',
+        };
+        _addBuzzEvent(trigger.pattern, message);
+        _hapticService.provideFeedback([trigger]);
+
+        // Check for various trigger types for visual feedback (keep visual indicators)
         if (trigger.pattern == 'off_track' || trigger.pattern == 'urgent_cover_key_points') {
           _showOffTrackIndicator();
         } else if (trigger.pattern == 'ahead_of_schedule' || trigger.pattern == 'on_track_good_pace') {
@@ -220,17 +294,17 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
       barrierDismissible: true,
       builder: (context) => Container(
         color: color.withOpacity(0.3),
-        child: Center(
-          child: Text(
-            message,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
+        // child: Center(
+        //   child: Text(
+        //     message,
+        //     style: const TextStyle(
+        //       color: Colors.white,
+        //       fontSize: 24,
+        //       fontWeight: FontWeight.bold,
+        //     ),
+        //     textAlign: TextAlign.center,
+        //   ),
+        // ),
       ),
     );
 
@@ -412,6 +486,9 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
 
       _pulseController.repeat(reverse: true);
 
+      // Start countdown timer
+      _startCountdownTimer();
+
       // Session is already started during connection
 
       // Stream audio data to backend
@@ -432,6 +509,9 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
 
     _pulseController.stop();
     _pulseController.reset();
+
+    // Stop countdown timer
+    _stopCountdownTimer();
 
     setState(() {
       _isRecording = false;
@@ -497,8 +577,81 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
     );
   }
 
+  void _startCountdownTimer() {
+    _remainingSeconds = _fixedTimerSeconds;
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        _remainingSeconds--;
+      });
+
+      // Auto-stop recording when timer reaches 0
+      if (_remainingSeconds <= 0) {
+        _stopRecording();
+      }
+    });
+  }
+
+  void _stopCountdownTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+  }
+
+  String _formatTime(int seconds) {
+    final minutes = seconds ~/ 60;
+    final remainingSeconds = seconds % 60;
+    return '$minutes:${remainingSeconds.toString().padLeft(2, '0')}';
+  }
+
+  void _addBuzzEvent(String pattern, String reason) {
+    setState(() {
+      _buzzHistory.add(BuzzEvent(
+        timestamp: DateTime.now(),
+        reason: reason,
+        icon: _getIconForPattern(pattern),
+      ));
+
+      // Keep only the last 10 events
+      if (_buzzHistory.length > 10) {
+        _buzzHistory.removeAt(0);
+      }
+    });
+  }
+
+  String _getIconForPattern(String pattern) {
+    switch (pattern) {
+      case 'off_track':
+      case 'urgent_cover_key_points':
+        return '⚠️';
+      case 'ahead_of_schedule':
+      case 'on_track_good_pace':
+        return '✅';
+      case 'slow_down':
+        return '🐌';
+      case 'speed_up':
+        return '🏃';
+      case 'pace_adjustment':
+        return '🏃';
+      default:
+        print('Unknown pattern: $pattern');
+        return '📢';
+    }
+  }
+
+  String _formatTimestamp(DateTime timestamp) {
+    final now = DateTime.now();
+    final diff = now.difference(timestamp).inSeconds;
+
+    if (diff < 60) {
+      return '${diff}s';
+    } else {
+      final minutes = diff ~/ 60;
+      return '${minutes}m';
+    }
+  }
+
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _pulseController.dispose();
     _textOpacityController.dispose();
     _audioSubscription?.cancel();
@@ -520,9 +673,11 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Expanded(
-                child: SizedBox(),
-              ),
+              if ( _buzzHistory.length < 3 ) ...[
+                const Expanded(
+                  child: SizedBox(),
+                ),
+              ],
               
               // Connection status
               Container(
@@ -552,84 +707,42 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
               
               const SizedBox(height: 40),
         
-              // Recording status display
+              // Minimal Timer Display
               if (_isRecording) ...[
-        
-                // Total time limit display
-                if (_totalTimeLimit != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: _getTotalTimeColor().withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _getTotalTimeColor()),
+                Column(
+                  children: [
+                    // Time display
+                    Text(
+                      _formatTime(_remainingSeconds),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w400,
+                        color: _remainingSeconds <= 10 ? Colors.red.shade600 : Colors.black87,
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Total Time',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                                Text(
-                                  '${(_totalElapsedTime ?? 0).toStringAsFixed(0)}s',
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'Remaining',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                                Text(
-                                  '${(_totalRemainingTime ?? _totalTimeLimit!).toStringAsFixed(0)}s',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: _getTotalTimeColor(),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        LinearProgressIndicator(
-                          value: (_totalElapsedTime ?? 0) / _totalTimeLimit!,
-                          backgroundColor: Colors.grey.shade300,
-                          valueColor: AlwaysStoppedAnimation<Color>(_getTotalTimeColor()),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Limit: ${_totalTimeLimit!.toStringAsFixed(0)}s',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
+                    const SizedBox(height: 8),
+                    // Minimal progress bar
+                    Container(
+                      width: double.infinity,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: _timerProgress,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: _remainingSeconds <= 10 ? Colors.red.shade500 : Colors.blue.shade500,
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-        
+                  ],
+                ),
+                const SizedBox(height: 24),
               ],
         
               // Recording interface - Radial visualizer when recording, button when not
@@ -676,9 +789,66 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
                   ),
                 ),
               ],
-        
+
+              // Buzz History
+              if (_isRecording && _buzzHistory.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Feedback',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...(_buzzHistory.reversed.take(8).map((event) => Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          children: [
+                            Text(
+                              event.icon,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                event.reason,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(
+                              _formatTimestamp(event.timestamp),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ))),
+                    ],
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 24),
-        
+
               // Status text
               Text(
                 _status,
