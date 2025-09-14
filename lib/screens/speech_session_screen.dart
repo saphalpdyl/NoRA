@@ -489,210 +489,207 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Speech Practice'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        backgroundColor: Colors.transparent,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Connection status
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: _isConnected ? Colors.green.shade100 : Colors.red.shade100,
-                borderRadius: BorderRadius.circular(8),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Expanded(
+                child: SizedBox(),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    _isConnected ? Icons.wifi : Icons.wifi_off,
-                    color: _isConnected ? Colors.green : Colors.red,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _isConnected ? 'Connected' : 'Disconnected',
-                    style: TextStyle(
-                      color: _isConnected ? Colors.green.shade800 : Colors.red.shade800,
-                      fontWeight: FontWeight.bold,
+              
+              // Connection status
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: _isConnected ? Colors.green.shade100 : Colors.red.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _isConnected ? Icons.wifi : Icons.wifi_off,
+                      color: _isConnected ? Colors.green : Colors.red,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _isConnected ? 'Connected' : 'Disconnected',
+                      style: TextStyle(
+                        color: _isConnected ? Colors.green.shade800 : Colors.red.shade800,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              const SizedBox(height: 40),
+        
+              // Recording status display
+              if (_isRecording) ...[
+        
+                // Total time limit display
+                if (_totalTimeLimit != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: _getTotalTimeColor().withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: _getTotalTimeColor()),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Total Time',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                Text(
+                                  '${(_totalElapsedTime ?? 0).toStringAsFixed(0)}s',
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  'Remaining',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                Text(
+                                  '${(_totalRemainingTime ?? _totalTimeLimit!).toStringAsFixed(0)}s',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: _getTotalTimeColor(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        LinearProgressIndicator(
+                          value: (_totalElapsedTime ?? 0) / _totalTimeLimit!,
+                          backgroundColor: Colors.grey.shade300,
+                          valueColor: AlwaysStoppedAnimation<Color>(_getTotalTimeColor()),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Limit: ${_totalTimeLimit!.toStringAsFixed(0)}s',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(height: 16),
                 ],
-              ),
-            ),
-            
-            const SizedBox(height: 40),
-
-            // Recording status display
-            if (_isRecording) ...[
-
-              // Total time limit display
-              if (_totalTimeLimit != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: _getTotalTimeColor().withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: _getTotalTimeColor()),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Total Time',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade700,
-                                ),
-                              ),
-                              Text(
-                                '${(_totalElapsedTime ?? 0).toStringAsFixed(0)}s',
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                'Remaining',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade700,
-                                ),
-                              ),
-                              Text(
-                                '${(_totalRemainingTime ?? _totalTimeLimit!).toStringAsFixed(0)}s',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: _getTotalTimeColor(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      LinearProgressIndicator(
-                        value: (_totalElapsedTime ?? 0) / _totalTimeLimit!,
-                        backgroundColor: Colors.grey.shade300,
-                        valueColor: AlwaysStoppedAnimation<Color>(_getTotalTimeColor()),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Limit: ${_totalTimeLimit!.toStringAsFixed(0)}s',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
+        
               ],
-
-            ],
-
-            // Recording interface - Radial visualizer when recording, button when not
-            if (_isRecording) ...[
-              // Radial audio visualizer with stop button in center
-              AnimatedRadialVisualizer(
-                audioStream: _audioService.audioStream,
-                size: 200,
-                color: Colors.black,
-                onTap: _stopRecording,
-                center: Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.transparent,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.0),
-                        blurRadius: 0,
-                        spreadRadius: 0,
+        
+              // Recording interface - Radial visualizer when recording, button when not
+              if (_isRecording) ...[
+                // Radial audio visualizer with stop button in center
+                AnimatedRadialVisualizer(
+                  audioStream: _audioService.audioStream,
+                  size: 200,
+                  color: Colors.black,
+                  onTap: _stopRecording,
+                  center: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.transparent,
+                    ),
+                    child: const Icon(
+                      Icons.stop,
+                      size: 48,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ] else ...[
+                // Start recording button
+                GestureDetector(
+                  onTap: _startRecording,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.black,
+                        width: 3,
                       ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.stop,
-                    size: 32,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ] else ...[
-              // Start recording button
-              GestureDetector(
-                onTap: _startRecording,
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Theme.of(context).primaryColor,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Theme.of(context).primaryColor.withOpacity(0.3),
-                        blurRadius: 20,
-                        spreadRadius: 5,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.mic,
-                    size: 48,
-                    color: Colors.white,
+                    ),
+                    child: const Icon(
+                      Icons.mic,
+                      size: 48,
+                      color: Colors.black,
+                    ),
                   ),
                 ),
-              ),
-            ],
-
-            const SizedBox(height: 24),
-
-            // Status text
-            Text(
-              _status,
-              style: Theme.of(context).textTheme.bodyLarge,
-              textAlign: TextAlign.center,
-            ),
-
-            const SizedBox(height: 40),
-
-            // Instructions
-            if (!_isRecording) ...[
-              const Text(
-                'Tap the microphone to start your speech practice.\nYou\'ll receive haptic feedback for progress and guidance.',
+              ],
+        
+              const SizedBox(height: 24),
+        
+              // Status text
+              Text(
+                _status,
+                style: Theme.of(context).textTheme.bodyLarge,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey,
-                ),
               ),
-            ] else ...[
-              const Text(
-                'Speak clearly into your microphone.\nYou\'ll feel vibrations for feedback.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey,
-                ),
+        
+              // Expanded spacer
+              const Expanded(
+                child: SizedBox(),
               ),
+        
+              // Instructions
+              if (!_isRecording) ...[
+                const Text(
+                  'Tap the microphone to start your speech practice.\nYou\'ll receive haptic feedback for progress and guidance.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey,
+                  ),
+                ),
+              ] else ...[
+                const Text(
+                  'Speak clearly into your microphone.\nYou\'ll feel vibrations for feedback.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
