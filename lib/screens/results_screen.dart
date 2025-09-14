@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/http_service.dart';
 import '../models/pacing_report.dart';
 import '../widgets/pacing_chart.dart';
+import '../widgets/highlighted_transcript.dart';
 
 class ResultsScreen extends StatefulWidget {
   final String sessionId;
@@ -542,20 +543,19 @@ class _ResultsScreenState extends State<ResultsScreen> with SingleTickerProvider
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: Colors.grey.shade200),
                     ),
-                    child: Text(
-                      analysis.fullTranscript.isNotEmpty
-                          ? analysis.fullTranscript
-                          : 'No transcript available',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        height: 1.6,
-                      ),
+                    child: HighlightedTranscript(
+                      fullTranscript: analysis.fullTranscript,
+                      mistakes: analysis.mistakes,
                     ),
                   ),
                 ],
               ),
             ),
           ),
+          const SizedBox(height: 16),
+
+          // Highlight Legend
+          HighlightLegend(mistakes: analysis.mistakes),
           const SizedBox(height: 24),
 
           // Mistakes section

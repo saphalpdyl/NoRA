@@ -4,6 +4,7 @@ import '../services/audio_service.dart';
 import '../services/websocket_service.dart';
 import '../services/haptic_service.dart';
 import '../services/http_service.dart';
+import '../widgets/radial_visualizer.dart';
 import 'results_screen.dart';
 
 class SpeechSessionScreen extends StatefulWidget {
@@ -27,6 +28,7 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
   final HapticService _hapticService = HapticService();
   late final HttpService _httpService;
 
+
   bool _isRecording = false;
   bool _isConnected = false;
   String _status = 'Ready to start';
@@ -40,9 +42,8 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
   double? _totalTimeLimit;
   double? _totalElapsedTime;
   double? _totalRemainingTime;
-  
+
   late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
 
   @override
   void initState() {
@@ -57,14 +58,8 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
       duration: const Duration(seconds: 1),
       vsync: this,
     );
-    _pulseAnimation = Tween<double>(
-      begin: 1.0,
-      end: 1.2,
-    ).animate(CurvedAnimation(
-      parent: _pulseController,
-      curve: Curves.easeInOut,
-    ));
   }
+
 
   Future<void> _connectToBackend() async {
     setState(() {
@@ -610,39 +605,61 @@ class _SpeechSessionScreenState extends State<SpeechSessionScreen>
 
             ],
 
-            // Recording button
-            AnimatedBuilder(
-              animation: _pulseAnimation,
-              builder: (context, child) {
-                return Transform.scale(
-                  scale: _isRecording ? _pulseAnimation.value : 1.0,
-                  child: GestureDetector(
-                    onTap: _isRecording ? _stopRecording : _startRecording,
-                    child: Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _isRecording ? Colors.red : Theme.of(context).primaryColor,
-                        boxShadow: [
-                          BoxShadow(
-                            color: (_isRecording ? Colors.red : Theme.of(context).primaryColor)
-                                .withOpacity(0.3),
-                            blurRadius: 20,
-                            spreadRadius: 5,
-                          ),
-                        ],
+            // Recording interface - Radial visualizer when recording, button when not
+            if (_isRecording) ...[
+              // Radial audio visualizer with stop button in center
+              AnimatedRadialVisualizer(
+                audioStream: _audioService.audioStream,
+                size: 200,
+                color: Colors.black,
+                onTap: _stopRecording,
+                center: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.transparent,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.0),
+                        blurRadius: 0,
+                        spreadRadius: 0,
                       ),
-                      child: Icon(
-                        _isRecording ? Icons.stop : Icons.mic,
-                        size: 48,
-                        color: Colors.white,
-                      ),
-                    ),
+                    ],
                   ),
-                );
-              },
-            ),
+                  child: const Icon(
+                    Icons.stop,
+                    size: 32,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ] else ...[
+              // Start recording button
+              GestureDetector(
+                onTap: _startRecording,
+                child: Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Theme.of(context).primaryColor,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Theme.of(context).primaryColor.withOpacity(0.3),
+                        blurRadius: 20,
+                        spreadRadius: 5,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.mic,
+                    size: 48,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
 
             const SizedBox(height: 24),
 

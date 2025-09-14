@@ -53,6 +53,8 @@ dependencies:
   # Charts for pacing visualization
   fl_chart: ^0.68.0
 
+  audio_visualizer: ^1.1.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -184,6 +184,7 @@ class TranscriptMistake {
   final int position;
   final String severity;
   final String description;
+  final String? highlightColor;
 
   TranscriptMistake({
     required this.type,
@@ -192,6 +193,7 @@ class TranscriptMistake {
     required this.position,
     required this.severity,
     required this.description,
+    this.highlightColor,
   });
 
   factory TranscriptMistake.fromJson(Map<String, dynamic> json) {
@@ -202,6 +204,7 @@ class TranscriptMistake {
       position: json['position'] as int,
       severity: json['severity'] as String,
       description: json['description'] as String,
+      highlightColor: json['highlight_color'] as String?,
     );
   }
 }
